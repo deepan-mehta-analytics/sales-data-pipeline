@@ -280,9 +280,12 @@ def _write_fact_sales(con: duckdb.DuckDBPyConnection, df: pd.DataFrame, full_ref
         or for a batch that's entirely rows already present (e.g. a
         late-arrival buffer re-check that found nothing new).
     """
-    table_exists = (
-        con.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'fact_sales'").fetchone()[0] > 0
+    # fetchall() (not fetchone()) fully consumes each one-row result: DuckDB 2.0
+    # refuses register() on a connection that still holds an unfinished result.
+    table_check = (
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'fact_sales'"  # does fact_sales exist?
     )
+    table_exists = con.execute(table_check).fetchall()[0][0] > 0  # read the whole result, then the count
 
     if full_refresh or not table_exists:
         logger.info("Writing fact_sales (full reload)", extra={"rows": len(df), "full_refresh": full_refresh})
@@ -296,7 +299,7 @@ def _write_fact_sales(con: duckdb.DuckDBPyConnection, df: pd.DataFrame, full_ref
         logger.info("No new rows to insert into fact_sales")
         return 0
 
-    before = con.execute("SELECT COUNT(*) FROM fact_sales").fetchone()[0]
+    before = con.execute("SELECT COUNT(*) FROM fact_sales").fetchall()[0][0]  # rows before insert, fully read
     con.register("_new_batch", df)
     con.execute("""
         INSERT INTO fact_sales BY NAME
@@ -306,7 +309,7 @@ def _write_fact_sales(con: duckdb.DuckDBPyConnection, df: pd.DataFrame, full_ref
         )
         """)
     con.unregister("_new_batch")
-    after = con.execute("SELECT COUNT(*) FROM fact_sales").fetchone()[0]
+    after = con.execute("SELECT COUNT(*) FROM fact_sales").fetchall()[0][0]  # rows after insert, fully read
     inserted = after - before
 
     logger.info(
