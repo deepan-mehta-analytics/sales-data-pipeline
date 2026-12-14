@@ -44,6 +44,8 @@ It implements:
 - **REST query API** *(v1.2)* — FastAPI layer exposing all five DuckDB gold tables with typed Pydantic responses
 - **GHCR Docker publishing** *(v1.2)* — Pipeline and API images published to GitHub Container Registry on every version tag
 - **Self-hosted Airflow orchestration** *(v2.0)* — DAG wrapping all 8 pipeline stages plus the BigQuery sync (9 Airflow tasks total) as independently retryable, independently observable tasks, alongside the existing scheduled CI run
+- **BigQuery sync** *(v2.0)* — Gold tables loaded from the Airflow DAG into a partitioned, clustered BigQuery store, live-verified with matching row counts
+- **Incremental load** *(v2.0)* — watermark-based delta detection on Order Date, insert-only `fact_sales`, with a `--full-refresh` fallback
 
 ---
 
@@ -63,6 +65,7 @@ It implements:
 | API Validation | Pydantic v2 | Typed response schemas for all endpoints |
 | Container Registry | GitHub Container Registry | Versioned Docker image publishing on release tags (v1.2) |
 | Orchestration | Apache Airflow 3.x (self-hosted) | DAG orchestration of all 8 pipeline stages + BigQuery sync — 9 tasks, LocalExecutor (v2.0) |
+| Cloud Warehouse | Google BigQuery | Partitioned/clustered analytical store, synced from the Airflow DAG (v2.0) |
 | Code Quality | black + isort + flake8 | Formatting, import sorting, and linting |
 | CI/CD | GitHub Actions | Automated test and pipeline execution |
 | Containers | Docker + Compose | Reproducible execution environment |
@@ -103,8 +106,14 @@ sales-data-pipeline/
 │
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml                  ← Lint + test on every push/PR
-│       └── pipeline.yml            ← Scheduled daily pipeline run
+│       ├── ci.yml                  ← Lint + test on every push/PR, plus runner-pin guard
+│       ├── pipeline.yml            ← Scheduled daily pipeline run
+│       └── release.yml             ← v1.2: build + push Docker images to GHCR on version tags
+│
+├── api/                            ← v1.2: FastAPI query layer
+│   ├── app.py                      ← 4 endpoints + /health
+│   ├── database.py                 ← Read-only DuckDB connection dependency
+│   └── models.py                   ← Pydantic v2 response schemas
 │
 ├── config/
 │   ├── config.yaml                 ← Paths, encoding, quality thresholds
@@ -169,8 +178,10 @@ sales-data-pipeline/
 ├── tests/
 │   ├── conftest.py                 ← Shared pytest fixtures
 │   ├── unit/                       ← Fast, isolated unit tests (132 cases)
-│   └── integration/                ← Full end-to-end pipeline test
+│   └── integration/                ← End-to-end pipeline, API smoke and incremental-load tests (28 cases)
 │
+├── PROJECT-STATUS.md               ← Full status snapshot and versioned roadmap
+├── CHANGELOG.md                    ← Release notes per version
 ├── Dockerfile                      ← Multi-stage container build (incl. v2.0 airflow-runtime stage)
 ├── docker-compose.yml              ← Local containerised execution + v2.0 Airflow services
 ├── .env.example                    ← v2.0: Airflow local-dev + GCP/BigQuery env template

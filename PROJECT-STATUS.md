@@ -1,6 +1,6 @@
 # PROJECT-STATUS.md — Superstore Sales Data Pipeline
 
-> **Last updated:** 2026-08-13  
+> **Last updated:** 2026-12-14  
 > **Maintainer:** Deepan Mehta  
 > **Repo:** `deepan-mehta-analytics/sales-data-pipeline`
 
@@ -13,9 +13,9 @@
 | **Version** | 1.2.2 |
 | **GitHub Release** | [v1.2.2 — CI Coverage Fix](https://github.com/deepan-mehta-analytics/sales-data-pipeline/releases/tag/v1.2.2) |
 | **Phase** | v2.0 in progress — Airflow DAG, BigQuery sync, and incremental load shipped and live-verified; MLflow tracking pending |
-| **Latest commit** | `887fac4e` — `fix(logging): merge extra={...} fields into the JSON log payload` |
+| **Latest commit** | See `git log` on `main` (a hard-coded hash goes stale with every commit) |
 | **Branch** | `main` |
-| **CI** | GitHub Actions — Lint + Test + Coverage on every push |
+| **CI** | GitHub Actions — Lint + Test + Coverage on every push; all workflows pinned to `ubuntu-26.04` (2026-12-14) |
 | **Scheduled pipeline** | Daily via `.github/workflows/pipeline.yml` |
 
 ---
@@ -162,8 +162,9 @@
 
 | Workflow | File | Trigger | Steps |
 |---|---|---|---|
-| CI — Lint, Test, Coverage | `.github/workflows/ci.yml` | Push to any branch / PR to main | black check → isort check → flake8 → unit tests + coverage → integration tests → upload coverage artifact |
+| CI — Lint, Test, Coverage | `.github/workflows/ci.yml` | Push to any branch / PR to main | black check → isort check → flake8 → unit tests + coverage → integration tests → upload coverage artifact; separate runner-pin guard job (fails on any `*-latest` runner label) |
 | Pipeline — Daily ETL Run | `.github/workflows/pipeline.yml` | Daily schedule + manual dispatch | Full pipeline run → upload gold Parquets + log as artifacts |
+| Release — Build and Push to GHCR | `.github/workflows/release.yml` | `v*.*.*` tag push + manual dispatch | Build pipeline + API Docker images → push to GHCR (version tag + `latest`) |
 
 ---
 
