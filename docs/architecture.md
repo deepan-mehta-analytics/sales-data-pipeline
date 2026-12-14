@@ -46,9 +46,20 @@ The Superstore Sales Data Pipeline implements the **Medallion Architecture** —
      │               • Builds 5 Gold aggregation tables
      │               • Writes Gold aggregations to Parquet
      │               • Loads all tables into DuckDB
+     │                 (v2.0: fact_sales insert-only, new rows only)
+     ▼
+[Drift Detection]   src/quality/drift_detector.py  (v1.1)
+     │               • Compares row/column counts, numeric mean/std/null rate and
+     │                 distinct customers/products/regions with the prior run's snapshot
+     │               • Logs a WARNING on a shift above the threshold (default 5 %)
+     ▼
+[Profiling]         src/quality/profiler.py  (v1.1, optional)
+     │               • Writes an HTML profiling report to reports/
      ▼
 [DuckDB + Parquet]
 ```
+
+Drift detection and profiling run on the full accumulated Silver data, not just the newest batch.
 
 ---
 
@@ -80,7 +91,7 @@ The Superstore Sales Data Pipeline implements the **Medallion Architecture** —
 
 ## Design Decisions
 
-**DuckDB as the analytical store** — Zero-infrastructure OLAP engine that reads Parquet natively and supports full SQL. No server to provision, no credentials to manage. Equivalent to what you'd use Redshift or BigQuery for in a cloud deployment.
+**DuckDB as the analytical store** — Zero-infrastructure OLAP engine that reads Parquet natively and supports full SQL. No server to provision, no credentials to manage. Since v2.0 the same Gold tables are also synced to BigQuery from the Airflow DAG (see below), so DuckDB stays the local store and BigQuery is the cloud one.
 
 **Parquet over CSV** — Columnar binary format that is 5–10× smaller than CSV, preserves dtypes on reload, and enables predicate pushdown for column-selective queries.
 
@@ -88,7 +99,17 @@ The Superstore Sales Data Pipeline implements the **Medallion Architecture** —
 
 **Separation of concerns** — Each pipeline concern lives in its own module: extraction ≠ cleaning ≠ engineering ≠ loading. This makes each step independently testable and replaceable.
 
-**DAG-style orchestration** — The orchestrator in `pipeline.py` is stateless and idempotent: running it twice produces the same result as running it once.
+**DAG-style orchestration** — The orchestrator in `pipeline.py` is idempotent: running it twice produces the same result as running it once. Since v2.0 it keeps one piece of state, the incremental-load watermark in the `pipeline_state` table, which only advances after a fully successful run.
+
+---
+
+## v2.0 Additions
+
+| Addition | Where | What it does |
+|---|---|---|
+| Airflow DAG | `dags/sales_pipeline_dag.py` | Runs the 8 pipeline stages plus the BigQuery sync as 9 independently retryable Airflow tasks (self-hosted, Docker Compose, LocalExecutor) |
+| BigQuery sync | `src/load/bigquery_loader.py` | Loads the Gold tables into BigQuery: `fact_sales` partitioned by month on `order_date` and clustered on `region`/`category`, plus the 5 `agg_*` tables. Airflow only, never CI. Live-verified 2026-08-10 ([evidence](images/bigquery_row_counts.txt)) |
+| Incremental load | `src/utils/pipeline_state.py`, `src/load/loader.py` | Processes only orders newer than the stored `Order Date` watermark; `fact_sales` is insert-only, deduplicated on `Row ID`; `--full-refresh` rebuilds everything |
 
 ---
 

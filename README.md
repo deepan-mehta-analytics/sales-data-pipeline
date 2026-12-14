@@ -1,51 +1,98 @@
 # 🛢️ Superstore Sales Data Pipeline
 
 ## ⚡ Quick Summary
-This project builds a production-style sales data pipeline that transforms raw CSV data into clean, analytics-ready datasets using a layered (Bronze → Silver → Gold) architecture. 
 
-It automates data cleaning, validation, feature engineering, and aggregation, and stores results in both Parquet and DuckDB for fast analytical querying.
+A production-style sales data pipeline that turns a raw retail CSV into clean,
+validated, analytics-ready tables, with quality gates at every step and the
+same results queryable from DuckDB, a REST API and BigQuery.
 
-### End-to-End ETL Pipeline with Medallion Architecture, DuckDB & GitHub Actions CI/CD
+### End-to-End ETL Pipeline with Medallion Architecture, DuckDB, Airflow, BigQuery & GitHub Actions CI/CD
+
+#### 🛍️ The data
+
+- 📄 **Real retail data** — the Kaggle Superstore dataset: **9,994 order lines**, **793 customers**, **1,894 products**, January 2014 – December 2017
+- 🧪 **Honest labels** — the only synthetic rows come from a manual demo generator, and every one carries a `SIM` prefix
+
+#### 🏗️ The pipeline
+
+- 🥇 **Bronze → Silver → Gold medallion pipeline** with **automated quality checks before and after cleaning** (5 on raw data, 6 on cleaned data)
+- 🧮 **13 derived feature columns** (margins, shipping days, profit tiers) and **5 Gold aggregation tables**, stored as Parquet and in DuckDB
+- ⚡ **Runs end to end in about 617 ms** on the full dataset, with structured JSON logs at every stage
+- 🔄 **Incremental load** — only orders newer than the stored watermark are processed; a failed run never skips or loses data
+
+#### ☁️ Serving and infrastructure
+
+- 🌐 **FastAPI query layer** over the Gold tables, published as Docker images to GitHub Container Registry on every release
+- 🌬️ **Self-hosted Apache Airflow 3.3.0 DAG** — 8 pipeline stages plus a BigQuery sync as 9 independently retryable tasks
+- ✅ **BigQuery sync live-verified (2026-08-10)** — all six tables loaded with row counts matching DuckDB exactly, partitioning and clustering confirmed
+- 🧪 **160 tests** and a 70 % coverage floor, run by GitHub Actions on every push, plus a daily scheduled pipeline run
 
 ---
 
 ## 🏷️ Project Badges
 
-[![Python](https://img.shields.io/badge/Python-3.11-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![pandas](https://img.shields.io/badge/pandas-2.0-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
-[![DuckDB](https://img.shields.io/badge/DuckDB-OLAP-yellow?style=for-the-badge)](https://duckdb.org/)
-[![Docker](https://img.shields.io/badge/Docker-Containerised-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/features/actions)
-[![Coverage](https://img.shields.io/codecov/c/github/deepan-mehta-analytics/sales-data-pipeline?style=for-the-badge&logo=codecov)](https://codecov.io/gh/deepan-mehta-analytics/sales-data-pipeline)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/blob/main/LICENSE)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Query_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![GHCR](https://img.shields.io/badge/GHCR-Docker_Published-2496ED?style=for-the-badge&logo=github&logoColor=white)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/pkgs/container/sales-data-pipeline)
-[![v1.2.2](https://img.shields.io/badge/Release-v1.2.2-success?style=for-the-badge)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/releases/tag/v1.2.2)
-[![Status](https://img.shields.io/badge/Status-v2.0_In_Progress-yellow?style=for-the-badge)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/deepan-mehta-analytics/sales-data-pipeline/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/actions/workflows/ci.yml)
+[![Daily ETL](https://img.shields.io/github/actions/workflow/status/deepan-mehta-analytics/sales-data-pipeline/pipeline.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Daily_ETL)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/actions/workflows/pipeline.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/deepan-mehta-analytics/sales-data-pipeline?style=for-the-badge&logo=codecov&logoColor=white)](https://codecov.io/gh/deepan-mehta-analytics/sales-data-pipeline)
+[![pytest](https://img.shields.io/badge/pytest-160_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](#-tests)
+[![Release](https://img.shields.io/badge/Release-v1.2.2-success?style=for-the-badge&logo=github&logoColor=white)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/releases/tag/v1.2.2)
+[![Status](https://img.shields.io/badge/Status-v2.0_In_Progress-yellow?style=for-the-badge)](PROJECT-STATUS.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![pandas](https://img.shields.io/badge/pandas-%E2%89%A52.0-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![DuckDB](https://img.shields.io/badge/DuckDB-OLAP-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org/)
+[![Parquet](https://img.shields.io/badge/Storage-Parquet-50ABF1?style=for-the-badge&logo=apacheparquet&logoColor=white)](https://parquet.apache.org/)
 [![Airflow](https://img.shields.io/badge/Airflow-3.3.0-017CEE?style=for-the-badge&logo=apacheairflow&logoColor=white)](https://airflow.apache.org/)
+[![BigQuery](https://img.shields.io/badge/BigQuery-Live--verified-669DF6?style=for-the-badge&logo=googlebigquery&logoColor=white)](docs/images/bigquery_row_counts.txt)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Query_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#-query-the-api-v12)
+[![Docker](https://img.shields.io/badge/Docker-Containerised-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![GHCR](https://img.shields.io/badge/GHCR-Images_Published-2496ED?style=for-the-badge&logo=github&logoColor=white)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/pkgs/container/sales-data-pipeline)
 
 ---
 
 ## 📌 Project Overview
-This project implements a **production-grade end to end ETL pipeline** that transforms raw sales data into validated, analytics-ready datasets using a modern layered architecture.
 
-it uses the [Kaggle Superstore Sales Dataset](https://www.kaggle.com/datasets/vivek468/superstore-dataset-final), demonstrating core Data Engineering patterns used in modern data platforms.
+This project implements **a production-grade, end-to-end ETL pipeline** that
+transforms raw sales data into validated, analytics-ready datasets using a
+modern layered architecture. It uses the
+[Kaggle Superstore Sales Dataset](https://www.kaggle.com/datasets/vivek468/superstore-dataset-final)
+to demonstrate the core patterns used in modern data platforms.
 
-It implements:
+### ✅ v1.0 — Medallion ETL core
 
-- **Medallion Architecture** — Bronze → Silver → Gold layered data quality model
-- **Automated data quality gates** — 6 checks run before and after every transformation
-- **Feature engineering** — 13 derived analytical columns (margins, shipping days, profit tiers)
-- **DuckDB analytical store** — Zero-infrastructure OLAP engine with full SQL support
-- **CI/CD via GitHub Actions** — Lint, test, coverage, and Codecov upload on every push; scheduled daily runs
-- **Docker support** — Multi-stage containerised pipeline execution
-- **Data profiling** *(v1.1)* — HTML profiling report via ydata-profiling generated after each run
-- **Drift detection** *(v1.1)* — Statistical drift check comparing key metrics against prior-run reference
-- **REST query API** *(v1.2)* — FastAPI layer exposing all five DuckDB gold tables with typed Pydantic responses
-- **GHCR Docker publishing** *(v1.2)* — Pipeline and API images published to GitHub Container Registry on every version tag
-- **Self-hosted Airflow orchestration** *(v2.0)* — DAG wrapping all 8 pipeline stages plus the BigQuery sync (9 Airflow tasks total) as independently retryable, independently observable tasks, alongside the existing scheduled CI run
-- **BigQuery sync** *(v2.0)* — Gold tables loaded from the Airflow DAG into a partitioned, clustered BigQuery store, live-verified with matching row counts
-- **Incremental load** *(v2.0)* — watermark-based delta detection on Order Date, insert-only `fact_sales`, with a `--full-refresh` fallback
+- 🥉 **Bronze** — the raw CSV, ingested with enforced dtypes and schema validation, never modified
+- 🥈 **Silver** — cleaned and enriched with **13 derived analytical columns** (34 columns in total)
+- 🥇 **Gold** — **5 business-ready aggregation tables**, written as Parquet and loaded into DuckDB
+- 🛡️ **Automated data-quality gates** — checks run before and after every transformation; a failed check can stop the run
+- 🦆 **DuckDB analytical store** — a zero-infrastructure OLAP engine with full SQL
+- ⚙️ **CI/CD via GitHub Actions** — lint, test and coverage on every push; a scheduled daily pipeline run
+- 🐳 **Docker support** — multi-stage containerised pipeline execution
+
+### ✅ v1.1 — Observability
+
+- 📈 **Data profiling** — an HTML profiling report via ydata-profiling after each run (with a lightweight fallback)
+- 🚨 **Drift detection** — key metrics compared against the previous run; a shift above 5 % logs a warning, never fails the run
+- 📊 **Codecov** coverage tracking
+
+### ✅ v1.2 — Serving
+
+- 🌐 **REST query API** — FastAPI exposing all five Gold tables with typed Pydantic responses
+- 📦 **GHCR Docker publishing** — pipeline and API images pushed to GitHub Container Registry on every version tag
+
+### 🔄 v2.0 — Data infrastructure (in progress)
+
+- 🌬️ **Self-hosted Airflow orchestration** ✅ — 8 pipeline stages plus the BigQuery sync (9 Airflow tasks) as independently retryable, independently observable tasks, alongside the scheduled CI run
+- ☁️ **BigQuery sync** ✅ — Gold tables loaded from the Airflow DAG into a partitioned, clustered BigQuery store, live-verified with matching row counts
+- 🔁 **Incremental load** ✅ — watermark-based delta detection on Order Date, insert-only `fact_sales`, with a `--full-refresh` fallback
+- 🧾 **Experiment / run tracking** 🔜 — MLflow run tracking for pipeline executions and data-quality metrics
+
+### 🔜 Planned
+
+- 🧠 **v2.1 Customer Segmentation** — RFM, cohort analysis, K-Means
+- 🔁 **v2.2 Retention Analytics** — churn classification, LTV correlation
+- 📊 **v2.3 Analytics Dashboard** — Tableau / Streamlit
+- 🤖 **v2.4 Conversational Analytics Agent** — a LangGraph text-to-SQL agent over the warehouse
 
 ---
 
@@ -53,47 +100,96 @@ It implements:
 
 | Layer | Tool | Purpose |
 |---|---|---|
-| Language | Python 3.11 | Pipeline implementation |
-| Data Processing | pandas 2.x + NumPy | DataFrame operations and vectorised transforms |
-| Storage Format | Apache Parquet (pyarrow) | Columnar binary storage for Silver and Gold layers |
-| Analytical DB | DuckDB | Embedded OLAP engine for SQL querying |
-| Config | PyYAML | Schema and pipeline configuration |
-| Testing | pytest + pytest-cov | Unit and integration test suite |
-| Coverage | Codecov | Coverage tracking and badge via codecov.io |
-| Data Profiling | ydata-profiling | Interactive HTML profiling report (optional, v1.1) |
-| Query API | FastAPI + uvicorn | REST layer over DuckDB gold tables (v1.2) |
-| API Validation | Pydantic v2 | Typed response schemas for all endpoints |
-| Container Registry | GitHub Container Registry | Versioned Docker image publishing on release tags (v1.2) |
-| Orchestration | Apache Airflow 3.x (self-hosted) | DAG orchestration of all 8 pipeline stages + BigQuery sync — 9 tasks, LocalExecutor (v2.0) |
-| Cloud Warehouse | Google BigQuery | Partitioned/clustered analytical store, synced from the Airflow DAG (v2.0) |
-| Code Quality | black + isort + flake8 | Formatting, import sorting, and linting |
-| CI/CD | GitHub Actions | Automated test and pipeline execution |
-| Containers | Docker + Compose | Reproducible execution environment |
+| 🐍 **Language** | ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white) | Pipeline implementation |
+| 🐼 **Data processing** | ![pandas](https://img.shields.io/badge/pandas-%E2%89%A52.0-150458?style=flat-square&logo=pandas&logoColor=white) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) | DataFrame operations and vectorised transforms |
+| 🗄️ **Storage format** | ![Parquet](https://img.shields.io/badge/Apache_Parquet-pyarrow-50ABF1?style=flat-square&logo=apacheparquet&logoColor=white) | Columnar storage for the Silver and Gold layers |
+| 🦆 **Analytical DB** | ![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black) | Embedded OLAP engine for SQL querying |
+| ☁️ **Cloud warehouse** | ![BigQuery](https://img.shields.io/badge/BigQuery-669DF6?style=flat-square&logo=googlebigquery&logoColor=white) | Partitioned/clustered analytical store, synced from the Airflow DAG (v2.0) |
+| 🌬️ **Orchestration** | ![Airflow](https://img.shields.io/badge/Airflow-3.3.0-017CEE?style=flat-square&logo=apacheairflow&logoColor=white) | Self-hosted DAG: 8 stages + BigQuery sync, 9 tasks, LocalExecutor (v2.0) |
+| 🧾 **Config** | ![YAML](https://img.shields.io/badge/PyYAML-CB171E?style=flat-square&logo=yaml&logoColor=white) | Schema and pipeline configuration |
+| 🌐 **Query API** | ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?style=flat-square&logo=pydantic&logoColor=white) | REST layer over the DuckDB Gold tables with typed responses (v1.2) |
+| 📈 **Profiling** | ![ydata-profiling](https://img.shields.io/badge/ydata--profiling-optional-6C757D?style=flat-square) | Interactive HTML profiling report (v1.1) |
+| 🧪 **Testing** | ![pytest](https://img.shields.io/badge/pytest-160_tests-0A9EDC?style=flat-square&logo=pytest&logoColor=white) ![Codecov](https://img.shields.io/badge/Codecov-F01F7A?style=flat-square&logo=codecov&logoColor=white) | Unit and integration suite with a 70 % coverage floor |
+| 🧹 **Code quality** | ![black](https://img.shields.io/badge/black-000000?style=flat-square) ![isort](https://img.shields.io/badge/isort-1674B1?style=flat-square) ![flake8](https://img.shields.io/badge/flake8-3776AB?style=flat-square) | Formatting, import sorting and linting, also as pre-commit hooks |
+| ⚙️ **CI/CD** | ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-ubuntu--26.04-2088FF?style=flat-square&logo=githubactions&logoColor=white) | Lint + tests on every push, daily pipeline run, image release on tags; runners pinned to an exact image |
+| 🐳 **Containers** | ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white) ![GHCR](https://img.shields.io/badge/GHCR-181717?style=flat-square&logo=github&logoColor=white) | Reproducible execution; versioned images on release tags |
+| 📂 **Data** | ![Kaggle](https://img.shields.io/badge/Kaggle-Superstore-20BEFF?style=flat-square&logo=kaggle&logoColor=white) | 9,994 real order lines, 2014–2017 |
 
 ---
 
 ## 🎯 Business Problem
 
-Retail organisations accumulate transactional sales data that is too large and messy for manual analysis, yet too small to justify a cloud data warehouse.
+Retail organisations accumulate transactional sales data that is too large and
+messy for manual analysis, yet too small to justify a cloud data warehouse on
+its own.
 
-> **How can we build a reliable, automated pipeline that transforms raw sales data into clean, queryable analytical tables — with data quality guarantees and zero manual intervention?**
+> **How can we build a reliable, automated pipeline that transforms raw sales
+> data into clean, queryable analytical tables — with data quality guarantees
+> and zero manual intervention?**
 
 ---
 
-## 🏗️ Pipeline Architecture
+## 🏗️ Architecture
 
+```mermaid
+flowchart LR
+    CSV[("📄 Kaggle CSV<br/>9,994 order lines")]
+
+    subgraph ETL["🏗️ Medallion pipeline (orchestration/pipeline.py)"]
+        direction LR
+        B[["🥉 Bronze<br/>extract + schema check"]]
+        Q1{"🛡️ 5 quality checks"}
+        S[["🥈 Silver<br/>clean + 13 features"]]
+        Q2{"🛡️ 6 quality checks"}
+        G[["🥇 Gold<br/>5 aggregation tables"]]
+        OBS["📈 Drift detection<br/>+ profiling"]
+        B --> Q1 --> S --> Q2 --> G --> OBS
+    end
+
+    CSV --> B
+    G --> PQ[("Parquet<br/>Silver + Gold")]
+    G --> DDB[("🦆 DuckDB<br/>fact_sales + 5 agg tables")]
+    DDB --> API["🌐 FastAPI<br/>4 endpoints + /health"]
+    AF["🌬️ Airflow DAG<br/>9 tasks"] -.->|runs the same stages| ETL
+    G --> BQ[("☁️ BigQuery<br/>partitioned + clustered")]
+    AF --> BQ
+    API -.-> DASH["📊 Dashboard"]
+    BQ -.-> SEG["🧠 Segmentation"]
+
+    classDef done fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef planned fill:#f5f5f5,stroke:#999,stroke-dasharray:4 3,color:#666
+    class B,Q1,S,Q2,G,OBS,PQ,DDB,API,AF,BQ done
+    class DASH,SEG planned
 ```
-[Bronze CSV]  ──►  [Extract]  ──►  [Quality Check]  ──►  [Clean]
-     ──►  [Quality Check]  ──►  [Feature Engineer]  ──►  [Load]
-          ──►  [Silver Parquet]  +  [Gold Parquets]  +  [DuckDB]
-```
+
+*Green is built and verified; dashed nodes are planned. The BigQuery sync runs only from the
+self-hosted Airflow DAG, never from CI.*
 
 | Layer | Location | Format | Description |
 |---|---|---|---|
-| 🟤 Bronze | `data/bronze/` | CSV | Raw, immutable source file from Kaggle |
-| ⚪ Silver | `data/silver/` | Parquet | Cleaned + 13 derived feature columns |
-| 🟡 Gold | `data/gold/` | Parquet | 5 business-ready aggregation tables |
-| 🔵 Analytical | `database/` | DuckDB | SQL-queryable OLAP database |
+| 🟤 **Bronze** | `data/bronze/` | CSV | Raw, immutable source file from Kaggle |
+| ⚪ **Silver** | `data/silver/` | Parquet | Cleaned + 13 derived feature columns |
+| 🟡 **Gold** | `data/gold/` | Parquet | 5 business-ready aggregation tables |
+| 🔵 **Analytical** | `database/` | DuckDB | SQL-queryable OLAP database |
+| ☁️ **Cloud** | BigQuery `superstore_analytics` | Tables | `fact_sales` + 5 `agg_*` tables (v2.0, Airflow only) |
+
+| Component | Module | Role |
+|---|---|---|
+| 📥 **Extract** | `src/extract/extractor.py` | CSV ingestion with dtypes and schema validation |
+| 🛡️ **Quality** | `src/quality/validators.py` | Automated checks on raw and cleaned data |
+| 🧽 **Clean** | `src/transform/cleaner.py` | Dates, whitespace, deduplication, type normalisation |
+| 🧮 **Engineer** | `src/transform/feature_engineer.py` | 13 derived analytical columns |
+| 📦 **Load** | `src/load/loader.py` | Silver + Gold Parquet, DuckDB tables, insert-only `fact_sales` |
+| ☁️ **BigQuery sync** | `src/load/bigquery_loader.py` | Gold → BigQuery, partitioned and clustered (v2.0) |
+| 🔖 **Watermark** | `src/utils/pipeline_state.py` | Incremental-load state in DuckDB (v2.0) |
+| 🚨 **Drift + profiling** | `src/quality/drift_detector.py`, `profiler.py` | Observability after each run (v1.1) |
+| ▶️ **Orchestrator** | `orchestration/pipeline.py` | DAG-style run with stage timing and quality gates |
+| 🌬️ **Airflow DAG** | `dags/sales_pipeline_dag.py` | The same stages as 9 Airflow tasks (v2.0) |
+| 🌐 **API** | `api/app.py` | FastAPI query layer (v1.2) |
+
+More detail: [`docs/architecture.md`](docs/architecture.md) ·
+[`docs/Bronze_Silver_Gold.md`](docs/Bronze_Silver_Gold.md) ·
+[`docs/data_dictionary.md`](docs/data_dictionary.md)
 
 ---
 
@@ -103,6 +199,8 @@ Retail organisations accumulate transactional sales data that is too large and m
 sales-data-pipeline/
 │
 ├── README.md
+├── PROJECT-STATUS.md               ← Full status snapshot and versioned roadmap
+├── CHANGELOG.md                    ← Release notes per version
 │
 ├── .github/
 │   └── workflows/
@@ -125,11 +223,6 @@ sales-data-pipeline/
 │   ├── bronze/                     ← Place Kaggle CSV here
 │   ├── silver/                     ← Cleaned Parquet (pipeline output)
 │   ├── gold/                       ← Aggregation Parquets (pipeline output)
-│   │   ├── sales_by_region.parquet
-│   │   ├── sales_by_category.parquet
-│   │   ├── customer_segments.parquet
-│   │   ├── monthly_trends.parquet
-│   │   └── product_performance.parquet
 │   └── airflow_tmp/                ← v2.0: gitignored DAG-run scratch Parquet hand-offs
 │
 ├── database/
@@ -140,9 +233,10 @@ sales-data-pipeline/
 │   └── path_utils.py               ← v2.0: airflow-independent run_id sanitization/containment
 │
 ├── docs/
-│   ├── architecture.md             ← DAG diagram + design decisions
+│   ├── architecture.md             ← Pipeline diagram + design decisions
 │   ├── Bronze_Silver_Gold.md       ← Medallion layers mapped to actual modules/files
-│   └── data_dictionary.md          ← All 34 columns documented
+│   ├── data_dictionary.md          ← All 34 columns documented
+│   └── images/                     ← Run evidence: screenshots + BigQuery row counts
 │
 ├── logs/
 │   └── pipeline.log                ← JSON-structured run log
@@ -158,14 +252,14 @@ sales-data-pipeline/
 │   │   └── extractor.py            ← Bronze: CSV ingestion + schema validation
 │   ├── transform/
 │   │   ├── cleaner.py              ← Silver: cleaning + type normalisation
-│   │   └── feature_engineer.py    ← Silver: 13 derived analytical columns
+│   │   └── feature_engineer.py     ← Silver: 13 derived analytical columns
 │   ├── load/
-│   │   ├── loader.py              ← Gold: Parquet export + DuckDB load
-│   │   └── bigquery_loader.py     ← v2.0: Gold → BigQuery sync (partitioned/clustered)
+│   │   ├── loader.py               ← Gold: Parquet export + DuckDB load
+│   │   └── bigquery_loader.py      ← v2.0: Gold → BigQuery sync (partitioned/clustered)
 │   ├── quality/
-│   │   ├── validators.py          ← 6 automated data quality checks
-│   │   ├── profiler.py            ← v1.1: HTML data-profiling report generator
-│   │   └── drift_detector.py     ← v1.1: Statistical drift detection vs prior run
+│   │   ├── validators.py           ← Automated data quality checks
+│   │   ├── profiler.py             ← v1.1: HTML data-profiling report generator
+│   │   └── drift_detector.py       ← v1.1: Statistical drift detection vs prior run
 │   └── utils/
 │       ├── logger.py               ← Centralised JSON-structured logger
 │       └── pipeline_state.py       ← v2.0: watermark storage for incremental load
@@ -180,8 +274,6 @@ sales-data-pipeline/
 │   ├── unit/                       ← Fast, isolated unit tests (132 cases)
 │   └── integration/                ← End-to-end pipeline, API smoke and incremental-load tests (28 cases)
 │
-├── PROJECT-STATUS.md               ← Full status snapshot and versioned roadmap
-├── CHANGELOG.md                    ← Release notes per version
 ├── Dockerfile                      ← Multi-stage container build (incl. v2.0 airflow-runtime stage)
 ├── docker-compose.yml              ← Local containerised execution + v2.0 Airflow services
 ├── .env.example                    ← v2.0: Airflow local-dev + GCP/BigQuery env template
@@ -189,6 +281,7 @@ sales-data-pipeline/
 ├── pyproject.toml                  ← Packaging + tool configuration
 ├── requirements.txt                ← Production dependencies
 ├── requirements-dev.txt            ← Testing + linting dependencies
+├── requirements-api.txt            ← v1.2: FastAPI dependencies
 ├── requirements-gcp.txt            ← v2.0: BigQuery client dependencies
 └── requirements-profiling.txt      ← v1.1: Optional ydata-profiling dependency
 ```
@@ -197,7 +290,7 @@ sales-data-pipeline/
 
 ## ▶️ How to Run
 
-### 📌 Option 1 — Local (Recommended for development)
+### 💻 Option 1: Local (recommended for development)
 
 #### 1. Clone the repository
 
@@ -258,43 +351,50 @@ con.execute("""
 """).fetchdf()
 ```
 
----
-
-### 🐳 Option 2 — Docker
-
-#### 1. Place the dataset
-
-```
-data/bronze/sales_data.csv
-```
-
-#### 2. Build and run
+### 🐳 Option 2: Docker
 
 ```bash
+# 1. Place the dataset at data/bronze/sales_data.csv, then build and run
 docker compose up --build
-```
 
-Pipeline outputs are volume-mounted to your local `data/`, `database/`, and `logs/` directories and persist after the container exits.
-
-#### 3. Run tests inside the container
-
-```bash
+# 2. Run tests inside the container
 docker compose run pipeline make test
 ```
 
----
+Pipeline outputs are volume-mounted to your local `data/`, `database/` and
+`logs/` directories and persist after the container exits.
 
-### ☁️ Option 3 — GitHub Actions (CI/CD)
+### ⚙️ Option 3: GitHub Actions (CI/CD)
 
-The pipeline runs automatically on a **daily schedule** via `.github/workflows/pipeline.yml`.
+The pipeline runs automatically on a **daily schedule** via
+`.github/workflows/pipeline.yml`. To trigger it manually: **Actions** →
+**Pipeline — Daily ETL Run** → **Run workflow**. Gold Parquet outputs and the
+pipeline log are uploaded as **build artefacts** after each successful run.
 
-To trigger it manually:
+### 🌬️ Option 4: Airflow (v2.0)
 
-1. Go to your repository on GitHub
-2. Click **Actions** → **Pipeline — Daily ETL Run**
-3. Click **Run workflow**
+The pipeline can also run as a self-hosted Apache Airflow 3.x DAG — each stage
+becomes an independently retryable, independently observable task instead of
+one long script. This runs alongside (not instead of) the daily GitHub Actions
+run.
 
-Gold Parquet outputs and the pipeline log are uploaded as **build artefacts** after each successful run.
+```bash
+# One-time setup
+cp .env.example .env
+make airflow-init
+
+# Start Airflow (apiserver + scheduler + dag-processor)
+make airflow-up
+```
+
+Open **http://localhost:8080** (`airflow` / `airflow`) and trigger
+`sales_pipeline_dag`, or via CLI:
+
+```bash
+docker compose exec airflow-apiserver airflow dags trigger sales_pipeline_dag
+```
+
+Stop Airflow with `make airflow-down` — the pipeline/API services are unaffected.
 
 ---
 
@@ -310,9 +410,7 @@ pip install -r requirements-api.txt
 uvicorn api.app:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Interactive docs (Swagger UI) available at **http://localhost:8000/docs**
-
-### Endpoints
+Interactive docs (Swagger UI) are at **http://localhost:8000/docs**.
 
 | Method | Path | Description | Source Table |
 |---|---|---|---|
@@ -322,23 +420,14 @@ Interactive docs (Swagger UI) available at **http://localhost:8000/docs**
 | `GET` | `/products/top` | Top-N products by revenue; control with `?limit=N` (default 10, max 100) | `agg_product_performance` |
 | `GET` | `/segments` | Customer segment KPIs | `agg_customer_segments` |
 
-### Example curl calls
-
 ```bash
-# Regional sales performance
-curl http://localhost:8000/sales/regions
-
-# Monthly trends for 2017 only
-curl "http://localhost:8000/sales/trends?year=2017"
-
-# Top 5 products by revenue
-curl "http://localhost:8000/products/top?limit=5"
-
-# Customer segment breakdown
-curl http://localhost:8000/segments
+curl http://localhost:8000/sales/regions                  # Regional sales performance
+curl "http://localhost:8000/sales/trends?year=2017"       # Monthly trends for 2017 only
+curl "http://localhost:8000/products/top?limit=5"         # Top 5 products by revenue
+curl http://localhost:8000/segments                       # Customer segment breakdown
 ```
 
-### Sample response — `/sales/regions`
+**Sample response — `/sales/regions`**
 
 ```json
 [
@@ -349,80 +438,32 @@ curl http://localhost:8000/segments
 ]
 ```
 
-### Via Docker
+**Via Docker, or pull the published images:**
 
 ```bash
-# Step 1: Run the ETL pipeline to generate the DuckDB store
-docker compose run pipeline
+docker compose run pipeline          # Step 1: run the ETL pipeline to build the DuckDB store
+docker compose up api                # Step 2: start the API (mounts the same DuckDB volume)
 
-# Step 2: Start the API (mounts the same DuckDB volume)
-docker compose up api
-```
-
-### Pull from GHCR
-
-```bash
-# Pipeline image
-docker pull ghcr.io/deepan-mehta-analytics/sales-data-pipeline:latest
-
-# API image
-docker pull ghcr.io/deepan-mehta-analytics/sales-data-pipeline-api:latest
+docker pull ghcr.io/deepan-mehta-analytics/sales-data-pipeline:latest       # Pipeline image
+docker pull ghcr.io/deepan-mehta-analytics/sales-data-pipeline-api:latest   # API image
 ```
 
 ---
 
-## 🌬️ Orchestration (Airflow) *(v2.0)*
+## ☁️ BigQuery Sync *(v2.0)*
 
-The pipeline can also run as a self-hosted Apache Airflow 3.x DAG — each stage becomes an
-independently retryable, independently observable task instead of one long script. This runs
-alongside (not instead of) the daily GitHub Actions cron in `.github/workflows/pipeline.yml`.
+The `load_bigquery` DAG task syncs the Gold-layer tables into a dedicated
+BigQuery project (`sales-data-pipeline-dm`) after every DAG run — a
+partitioned/clustered cloud analytical store alongside the local DuckDB store,
+not a replacement for it. Six tables: `fact_sales` (monthly partitioned on
+`order_date`, clustered on `region`/`category`) plus the five `agg_*`
+aggregation tables, full truncate-and-reload each run.
 
-```bash
-# One-time setup
-cp .env.example .env
-make airflow-init
+This only runs from the self-hosted Airflow DAG — `orchestration/pipeline.py`
+and the daily GitHub Actions run never touch BigQuery, so no GCP credential
+lives in this repo's CI. Local setup needs a one-time GCP service-account key
+(see `.env.example`).
 
-# Start Airflow (apiserver + scheduler + dag-processor)
-make airflow-up
-```
-
-Open **http://localhost:8080** (`airflow` / `airflow`) and trigger `sales_pipeline_dag`, or via CLI:
-
-```bash
-docker compose exec airflow-apiserver airflow dags trigger sales_pipeline_dag
-```
-
-### DAG graph — the 8 pipeline stages
-
-![Airflow DAG graph view](docs/images/airflow_dag_graph.png)
-
-### A successful run
-
-![Airflow successful run](docs/images/airflow_run_success.png)
-
-> Both screenshots are from a 2026-08-09 run, captured before the v2.0 BigQuery sync landed, so
-> they show the 8 pipeline-stage tasks only. The DAG now runs **9 tasks** — `load_bigquery_task`
-> was added downstream of `load_task` (see [BigQuery sync](#bigquery-sync-v20) below), and its
-> later live run is evidenced in
-> [`docs/images/bigquery_row_counts.txt`](docs/images/bigquery_row_counts.txt).
-
-Stop Airflow with `make airflow-down` — the pipeline/API services are unaffected.
-
-### BigQuery sync *(v2.0)*
-
-The `load_bigquery` DAG task syncs the Gold-layer tables into a dedicated BigQuery project
-(`sales-data-pipeline-dm`) after every DAG run — a partitioned/clustered cloud analytical store
-alongside the local DuckDB store, not a replacement for it. Six tables: `fact_sales` (monthly
-partitioned on `order_date`, clustered on `region`/`category`) plus the five `agg_*` aggregation
-tables, full truncate-and-reload each run.
-
-This only runs from the self-hosted Airflow DAG — `orchestration/pipeline.py` and the daily
-GitHub Actions cron never touch BigQuery, so no GCP credential lives in this repo's CI. Local
-setup requires a one-time GCP service-account key (see `.env.example`); see
-`docs/superpowers/specs/2026-08-09-bigquery-warehouse-design.md` for the full cost/security
-rationale.
-
-Query it directly once populated:
 ```bash
 bq query --use_legacy_sql=false \
   'SELECT region, ROUND(SUM(sales),0) AS total_sales
@@ -430,163 +471,99 @@ bq query --use_legacy_sql=false \
    GROUP BY region ORDER BY total_sales DESC'
 ```
 
-**Live-verified 2026-08-10** — a real Airflow DAG run against the real
-`sales-data-pipeline-dm` project loaded all six tables with row counts matching
-the DuckDB baselines exactly, and confirmed `fact_sales` partitioning
-(`order_date`, MONTH) and clustering (`region`, `category`) landed as designed.
-See [`docs/images/bigquery_row_counts.txt`](docs/images/bigquery_row_counts.txt)
-for the captured `bq query` / `bq show` evidence.
-
 ---
 
 ## 🔄 Incremental Load *(v2.0)*
 
-Every pipeline run — local, Docker, CI, or Airflow — now runs quality
-checks, cleaning, and feature engineering only on order rows that are new
-since the last successful run, instead of re-validating and re-transforming
-the entire dataset every time. A watermark
-(the latest `Order Date` already processed) is stored in a `pipeline_state`
-table inside `database/superstore.duckdb`, and only advances after a full
-run succeeds — a failed run never loses or skips data.
+Every pipeline run — local, Docker, CI or Airflow — runs quality checks,
+cleaning and feature engineering only on order rows that are new since the last
+successful run, instead of re-processing the entire dataset every time.
 
-Gold aggregation tables and the Silver/Gold Parquet files always reflect
-the complete accumulated dataset, not just the newest batch — only the
-`fact_sales` write itself is incremental (insert-only, deduped on `Row ID`).
+- 🔖 **Watermark** — the latest `Order Date` already processed, stored in a `pipeline_state` table inside `database/superstore.duckdb`
+- ✅ **Advances only on success** — a failed run never loses or skips data
+- 📥 **Insert-only fact table** — `fact_sales` gains only new rows, deduplicated on `Row ID`
+- 🥇 **Gold stays complete** — aggregation tables and the Silver/Gold Parquet files always reflect the full accumulated dataset
 
 ```bash
-# Normal run — incremental after the first time
-python orchestration/pipeline.py
-
-# Force a full reload (schema change, corrupted state, clean demo reset)
-python orchestration/pipeline.py --full-refresh
+python orchestration/pipeline.py                  # Normal run — incremental after the first time
+python orchestration/pipeline.py --full-refresh   # Force a full reload (schema change, corrupted state, clean demo reset)
 ```
 
-### Demo: simulating new orders
+### 🧪 Demo: simulating new orders
 
-The source dataset is a static one-time Kaggle download, so there's no
-live feed of new orders to demonstrate incremental loading against. A
-small synthetic generator (`scripts/simulate_new_orders.py`, Faker-based)
-appends realistic, schema-valid new orders to `data/bronze/sales_data.csv`
-on demand — every generated row's `Customer ID`/`Order ID` carries a `SIM`
-prefix so it's never confusable with the real historical data.
+The source dataset is a static one-time Kaggle download, so there's no live
+feed of new orders. A small synthetic generator (`scripts/simulate_new_orders.py`,
+Faker-based) appends realistic, schema-valid new orders to
+`data/bronze/sales_data.csv` on demand — every generated row's
+`Customer ID`/`Order ID` carries a `SIM` prefix so it's never confusable with
+the real historical data.
 
 ```bash
-make simulate-new-orders   # Appends 25 synthetic orders dated today
+make simulate-new-orders           # Appends 25 synthetic orders dated today
 python orchestration/pipeline.py   # Incremental run picks up just those 25
 ```
 
-This is a manual, local-only demo tool — it is never run automatically in
-CI or the Airflow DAG (GitHub Actions runners are ephemeral, so real
-automation would need bot-committed state that wasn't judged worth the
-added complexity for a portfolio demo feature).
+This is a manual, local-only demo tool — it is never run automatically in CI or
+the Airflow DAG (GitHub Actions runners are ephemeral, so real automation would
+need bot-committed state that wasn't judged worth the added complexity for a
+portfolio demo feature).
 
 ---
 
-## 🧪 Running Tests
+## 🧪 Tests
 
 ```bash
-# All tests with coverage report
-make test
-
-# Unit tests only (fast — no I/O)
-make test-unit
-
-# Pipeline integration tests only (full pipeline run)
-make test-int
-
-# API smoke tests only (no real DuckDB required)
-make test-api
+make test        # All tests with coverage report
+make test-unit   # Unit tests only (fast — no I/O)
+make test-int    # Pipeline integration tests only (full pipeline run)
+make test-api    # API smoke tests only (no real DuckDB required)
+make lint        # black + isort + flake8 checks without modifying files
+make format      # Auto-format all code
 ```
+
+**160 tests: 132 unit + 28 integration**, with a 70 % coverage floor enforced in
+`pyproject.toml`. Pre-commit hooks run black, isort and flake8 before every
+commit after `make install`.
+
+| File | Type | Tests | What it covers |
+|---|---|---|---|
+| `test_cleaner.py` | Unit | 23 | Cleaning and type normalisation |
+| `test_feature_engineer.py` | Unit | 22 | The 13 derived columns |
+| `test_extractor.py` | Unit | 21 | CSV ingestion, schema checks, incremental `since` filters |
+| `test_validators.py` | Unit | 20 | Every data-quality check |
+| `test_bigquery_loader.py` | Unit | 17 | Gold → BigQuery sync (v2.0) |
+| `test_simulate_new_orders.py` | Unit | 9 | The synthetic new-order generator (v2.0) |
+| `test_path_utils.py` | Unit | 7 | Airflow `run_id` sanitisation and containment (v2.0) |
+| `test_loader.py` | Unit | 7 | Incremental load logic (v2.0) |
+| `test_pipeline_state.py` | Unit | 6 | Watermark storage (v2.0) |
+| `test_api.py` | Integration | 15 | FastAPI endpoints, filters and limits |
+| `test_pipeline.py` | Integration | 12 | Full end-to-end pipeline |
+| `test_incremental_load.py` | Integration | 1 | End-to-end incremental load scenario |
 
 ---
 
-## 🔍 Code Quality
+## 📊 Results / Performance
 
-```bash
-# Check formatting and linting without modifying files
-make lint
-
-# Auto-format all code
-make format
-```
-
-Pre-commit hooks run black, isort, and flake8 automatically before every commit after `make install`.
-
-Code coverage is tracked via [Codecov](https://codecov.io/gh/deepan-mehta-analytics/sales-data-pipeline). To enable the coverage badge, add a `CODECOV_TOKEN` secret to the repository (**Settings → Secrets → Actions → New repository secret**) using the token from your Codecov project settings.
-
----
-
-## 📈 Data Profiling & Observability *(v1.1)*
-
-The pipeline includes two observability features that activate automatically after each successful run.
-
-### HTML Profiling Report
-
-A comprehensive data-profiling report is generated by `src/quality/profiler.py` after the load step:
-
-```bash
-# Install the profiling dependency (once)
-pip install -r requirements-profiling.txt
-
-# Run the pipeline — the report is written to reports/
-make run
-# → reports/profile_YYYYMMDD_HHMMSS.html
-```
-
-The report surfaces column statistics, distribution histograms, correlation matrices, and missing-value patterns in a self-contained HTML file. In CI/CD, the report is uploaded as a named build artefact after each daily pipeline run.
-
-> If `ydata-profiling` is not installed the profiler falls back to a lightweight `pandas.describe()` HTML page — the pipeline never fails due to a missing profiling dependency.
-
-### Statistical Drift Detection
-
-`src/quality/drift_detector.py` compares the current run's key metrics against a JSON reference snapshot saved by the previous run:
-
-| Metric tracked | Drift signal |
-|---|---|
-| `row_count` | Unexpected row count change vs last run |
-| `Sales_mean / Sales_std` | Revenue distribution shift |
-| `Profit_mean / Profit_std` | Profitability distribution shift |
-| `Discount_mean` | Discount policy change signal |
-| `unique_customers` | Customer base growth or shrinkage |
-| `unique_products` | Catalogue change detection |
-
-Any metric whose relative change exceeds the configured threshold (default **5 %**) emits a `WARNING` log. Drift is surfaced as an observability signal — it never fails the pipeline.
-
-```bash
-# Threshold is configurable in config.yaml
-pipeline:
-  drift_threshold: 0.05   # 5 % relative change triggers a WARNING
-```
-
----
-
-## 🧪 Pipeline Execution Evidence
-
-The pipeline runs end-to-end in under **1 second** on the full 9,994-row Superstore dataset, with structured JSON logs emitted at every stage for observability.
+### ✅ Pipeline run on the full dataset
 
 ![Pipeline successful run](docs/images/pipeline_run.png)
 
-**Run summary:**
-
 | Stage | Outcome |
 |---|---|
-| Extract | CSV ingested, schema validated |
-| Quality check (raw) | 5/5 checks passed |
-| Clean | Dates parsed, whitespace stripped, categoricals normalised, duplicates removed |
-| Quality check (cleaned) | 6/6 checks passed (incl. `ship_after_order`) |
-| Feature engineer | 13 derived columns added (time, financial, categorical) |
-| Load | Silver + 5 Gold Parquets written, DuckDB populated |
-| Drift detection *(v1.1)* | Key metrics compared against prior-run reference; 0 findings on stable dataset |
-| Profiling *(v1.1)* | HTML report written to `reports/` |
-| **Total runtime** | **~617 ms** |
+| 📥 Extract | ✅ CSV ingested, schema validated |
+| 🛡️ Quality check (raw) | ✅ 5/5 checks passed |
+| 🧽 Clean | ✅ Dates parsed, whitespace stripped, categoricals normalised, duplicates removed |
+| 🛡️ Quality check (cleaned) | ✅ 6/6 checks passed (incl. `ship_after_order`) |
+| 🧮 Feature engineer | ✅ 13 derived columns added (time, financial, categorical) |
+| 📦 Load | ✅ Silver + 5 Gold Parquets written, DuckDB populated |
+| 🚨 Drift detection *(v1.1)* | ✅ 0 findings on the stable dataset |
+| 📈 Profiling *(v1.1)* | ✅ HTML report written to `reports/` |
+| ⏱️ **Total runtime** | **~617 ms** |
 
-Every pipeline run is logged as structured JSON to `logs/pipeline.log` for downstream ingestion into any observability platform (Elastic, Datadog, CloudWatch, Splunk).
+Every run is logged as structured JSON to `logs/pipeline.log` for downstream
+ingestion into any observability platform (Elastic, Datadog, CloudWatch, Splunk).
 
----
-
-## 📊 Gold Layer Tables — Live Query Results
-
-The pipeline loads all five Gold aggregation tables into an embedded DuckDB analytical store that can be queried with standard SQL. Here is a live query result against the real Superstore dataset (9,994 rows):
+### 🦆 Gold layer — live query results
 
 ```sql
 SELECT Region,
@@ -600,17 +577,71 @@ ORDER  BY total_sales DESC;
 
 ![DuckDB query result — sales by region](docs/images/duckdb_query_result.png)
 
-**Key insight surfaced by the pipeline:** The **Central region is operating at a net loss** (-10.41% margin) despite generating $501K in revenue — a business problem worth investigating. **West region** leads both revenue and profitability at a healthy 21.95% margin.
+💡 **Key insight surfaced by the pipeline:** the **Central region is operating at
+a net loss** (-10.41 % margin) despite generating $501K in revenue — a business
+problem worth investigating. **West** leads both revenue and profitability at a
+healthy 21.95 % margin.
 
-### Full Gold Layer Schema
-
-| Table | Rows | Key Metrics |
+| Gold table | Rows | Key metrics |
 |---|---|---|
 | `agg_sales_by_region` | 4 | total_sales, total_profit, avg_profit_margin |
 | `agg_sales_by_category` | 17 | total_sales, total_profit, avg_discount |
 | `agg_customer_segments` | 3 | total_customers, avg_order_value |
 | `agg_monthly_trends` | 48 | total_sales, total_orders (monthly time series) |
 | `agg_product_performance` | 1,894 | total_sales, total_profit per SKU |
+
+### 🌬️ Airflow DAG run (v2.0)
+
+![Airflow DAG graph view](docs/images/airflow_dag_graph.png)
+
+![Airflow successful run](docs/images/airflow_run_success.png)
+
+Both screenshots are from a 2026-08-09 run, captured before the BigQuery sync
+landed, so they show the 8 pipeline-stage tasks only. The DAG now runs
+**9 tasks** — `load_bigquery_task` was added downstream of `load_task`.
+
+### ☁️ BigQuery live verification (2026-08-10)
+
+A real Airflow DAG run against the real `sales-data-pipeline-dm` project
+loaded all six tables with **row counts matching the DuckDB baselines exactly**,
+and confirmed `fact_sales` partitioning (`order_date`, MONTH) and clustering
+(`region`, `category`) landed as designed. Captured `bq query` / `bq show`
+evidence: [`docs/images/bigquery_row_counts.txt`](docs/images/bigquery_row_counts.txt).
+
+### 📈 Observability
+
+| Drift metric | Signal |
+|---|---|
+| `row_count`, `column_count` | Unexpected volume or schema change vs the last run |
+| `Sales` / `Profit` / `Discount` mean, std, null rate | Revenue, profitability and discount-policy shifts |
+| `unique_customers` / `unique_products` / `unique_regions` | Customer base or catalogue change |
+
+Any metric whose relative change exceeds the threshold (default **5 %**,
+`pipeline.drift_threshold` in `config.yaml`) emits a `WARNING` log; drift never
+fails the pipeline.
+
+```bash
+pip install -r requirements-profiling.txt   # once: the optional ydata-profiling dependency
+make run                                    # → reports/profile_YYYYMMDD_HHMMSS.html
+```
+
+The profiling report shows column statistics, distribution histograms,
+correlations and missing-value patterns in one self-contained HTML file. Without
+`ydata-profiling` the profiler falls back to a lightweight `pandas.describe()`
+page, so a missing dependency never fails the pipeline; in CI the report is
+uploaded as an artefact after each daily run.
+
+---
+
+## ⚠️ Known Limitations
+
+- **The source data is static** (Kaggle, 2014–2017): there is no live order feed, so new orders for the incremental load come only from the manual `SIM`-prefixed generator
+- **BigQuery is synced only from the self-hosted Airflow DAG** on a local machine, with a local service-account key; CI and the daily run never write to BigQuery
+- **The Airflow screenshots predate the BigQuery task**: they show 8 of today's 9 tasks; the 9th is evidenced by the row-count file instead
+- **MLflow run tracking is not on `main` yet**: it is built on a separate branch and not merged, so nothing here claims it
+- **Dependencies use lower bounds only** (for example `duckdb>=0.10.0`), so a new major release can break CI; DuckDB 2.0 did on 2026-11-03 and was fixed the same day
+- **The release workflow has not yet run on `ubuntu-26.04`**: it only runs on a version tag, so the next release is its first run on that image
+
 ---
 
 ## 🔜 Roadmap
@@ -620,7 +651,7 @@ ORDER  BY total_sales DESC;
 | **v1.0.0** | MVP — full medallion ETL, DuckDB, CI/CD, Docker, 90 tests | ✅ Released |
 | **v1.1.0** | Observability — Codecov, ydata-profiling HTML report, drift detection | ✅ Released |
 | **v1.2.2** | Query API — FastAPI layer + GHCR Docker publishing | ✅ Released |
-| **v2.0.0** | Data Infrastructure — Airflow DAG ✅, BigQuery store ✅, Incremental load ✅ (live-verified) | 🔄 In Progress |
+| **v2.0.0** | Data Infrastructure — Airflow DAG ✅, BigQuery store ✅, Incremental load ✅ (live-verified), MLflow 🔜 | 🔄 In Progress |
 | **v2.1.0** | Customer Segmentation — RFM, cohort analysis, K-Means | 📋 Backlog |
 | **v2.2.0** | Retention Analytics — churn classification, LTV correlation | 📋 Backlog |
 | **v2.3.0** | Analytics Dashboard — Tableau / Streamlit | 📋 Backlog |
@@ -628,7 +659,7 @@ ORDER  BY total_sales DESC;
 
 See [PROJECT-STATUS.md](PROJECT-STATUS.md) for full roadmap detail.
 
-### Architecture & Roadmap Diagram
+### 🗺️ Architecture & Roadmap Diagram
 
 ```mermaid
 flowchart TD
@@ -698,19 +729,24 @@ flowchart TD
 
 **Source:** [Kaggle — Superstore Dataset (vivek468)](https://www.kaggle.com/datasets/vivek468/superstore-dataset-final)
 
-- 9,994 order line items · 21 base columns · 13 derived feature columns
-- Date range: January 2014 – December 2017
-- 793 unique customers · 1,894 unique products
-- Categories: Furniture, Office Supplies, Technology
-- US Regions: East, West, Central, South
+| Property | Value |
+|---|---|
+| Order lines | 9,994 · 21 base columns · 13 derived feature columns |
+| Orders | 5,009 |
+| Date range | January 2014 – December 2017 |
+| Customers / products | 793 unique customers · 1,894 unique products |
+| Categories | Furniture, Office Supplies, Technology |
+| US regions | East, West, Central, South |
+
+Full column reference: [`docs/data_dictionary.md`](docs/data_dictionary.md).
 
 ---
 
-## 📄 License
+## 📜 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for full terms.
-
-You are free to use, copy, modify, and distribute this project for any purpose, commercial or otherwise, provided the original copyright notice is retained.
+Released under the **MIT License** — see [`LICENSE`](LICENSE). You are free to
+use, copy, modify and distribute this project for any purpose, provided the
+original copyright notice is retained.
 
 Copyright © 2024–2026 Deepan Mehta
 

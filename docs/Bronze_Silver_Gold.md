@@ -66,12 +66,17 @@ After cleaning, `run_quality_checks()` runs again — this time with date-order 
 | `revenue_per_unit`, `profit_per_unit` | Revenue/profit normalised by `Quantity` |
 | `is_profitable` | Boolean — `Profit > 0` |
 | `profit_tier` | Bucketed: `Loss` / `Low` / `Medium` / `High` from `profit_margin_pct` |
-| `shipping_speed` | Bucketed: `Same Day/Overnight` / `Express` / `Standard` / `Slow` from `shipping_days` |
+| `shipping_speed` | Bucketed: `Same Day` / `Express` / `Standard` / `Slow` from `shipping_days` |
 
 The result is the enriched Silver `DataFrame` — written to `data/silver/cleaned_sales.parquet` by
 `src/load/loader.py` and loaded as the `fact_sales` table in the embedded DuckDB database
 (`database/superstore.duckdb`). This fact table is the single source of truth every Gold
 aggregation and the FastAPI query layer read from.
+
+Since the v2.0 incremental load, only rows newer than the stored watermark (the latest
+`Order Date` already processed, kept in a `pipeline_state` table) are cleaned and engineered on
+each run, and `fact_sales` is written insert-only, deduplicated on `Row ID`. A `--full-refresh`
+run rebuilds it from scratch.
 
 ---
 
@@ -80,9 +85,9 @@ aggregation and the FastAPI query layer read from.
 **Module:** `src/load/loader.py`
 **Storage:** `data/gold/*.parquet` · 5 DuckDB tables · BigQuery (v2.0, synced from Airflow only)
 
-`load()` builds five aggregation tables directly from the enriched Silver `DataFrame`, writes each
-as its own Parquet file, and materialises all of them as DuckDB tables (dropped and recreated on
-every run, so re-runs are idempotent):
+`load()` builds five aggregation tables from the full accumulated Silver data (not just the newest
+batch), writes each as its own Parquet file, and materialises all of them as DuckDB tables
+(dropped and recreated on every run, so re-runs are idempotent):
 
 | Gold table | Builder function | Grain |
 |---|---|---|
@@ -98,9 +103,10 @@ every run, so re-runs are idempotent):
 and loads them into a partitioned/clustered BigQuery dataset — a cloud analytical store that sits
 alongside the local DuckDB store, not a replacement for it. This sync only runs from the
 self-hosted Airflow DAG's `load_bigquery` task (`dags/sales_pipeline_dag.py`); it is never invoked
-from `orchestration/pipeline.py` or the GitHub Actions daily cron. See
-`docs/superpowers/specs/2026-08-09-bigquery-warehouse-design.md` for the full design rationale
-(table layout, partitioning/clustering choice, credential handling, cost pre-mortem).
+from `orchestration/pipeline.py` or the GitHub Actions daily cron. The full design rationale
+(table layout, partitioning/clustering choice, credential handling, cost pre-mortem) lives in
+internal planning notes that are not part of this repo; the live-run evidence is in
+[`images/bigquery_row_counts.txt`](images/bigquery_row_counts.txt).
 
 ---
 

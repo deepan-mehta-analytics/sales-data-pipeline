@@ -32,7 +32,17 @@ This project uses [Semantic Versioning](https://semver.org/).
   new-order generator (`make simulate-new-orders`) for demonstrating the
   incremental load path; never run in CI.
 
+### Changed
+- `.github/workflows/` — every workflow pinned to an exact runner image instead of `ubuntu-latest`;
+  all now run on `ubuntu-26.04` (ci.yml trial-run green 2026-12-14; release.yml moved on that
+  evidence and first runs on 26.04 at the next version tag). A `Runner pin guard` CI job fails on
+  any `*-latest` runner label
+- `.gitignore` — local agent-workflow notes (`CLAUDE.md`, `workflow_status*.md`) ignored by name
+
 ### Fixed
+- `src/load/loader.py` — the three `COUNT(*)` reads in `_write_fact_sales` now fully consume their
+  results (`fetchall()`), so DuckDB 2.0 no longer refuses the next `register()` call with
+  `ResourceInUseException` (CI broke when `duckdb>=0.10.0` resolved to 2.0.0)
 - `dags/sales_pipeline_dag.py` — DAG scratch-directory resolution now rejects a `run_id` that
   sanitizes to the tmp root itself or resolves outside it via path traversal (Airflow's REST API
   allows a caller-supplied `run_id` override)
