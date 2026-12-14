@@ -241,9 +241,9 @@ Exposes the DuckDB gold tables as a typed REST API and publishes versioned Docke
 
 ---
 
-> **Roadmap direction (2026-08-09):** the sequence below matches the public architecture diagram in the
+> **Roadmap direction (2026-08-09):** the sequence below matched the public architecture diagram once shown in the
 > [`deepan-mehta-analytics` profile README](https://github.com/deepan-mehta-analytics/deepan-mehta-analytics) —
-> that diagram is the canonical source for this repo's forward roadmap. An earlier RAG-layer plan
+> since profile v2.2 that page shows its lead project's diagram instead, so this repo's README copy is the current source. An earlier RAG-layer plan
 > (ChromaDB + sentence-transformers + Claude Sonnet, scoped 2026-05-09) has been deferred in favour of
 > this customer-analytics-platform direction; it was never shipped and is not part of the active roadmap.
 >
