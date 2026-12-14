@@ -114,3 +114,10 @@ credentials/*.json
 # with the repo on a clone or a different machine.
 # -----------------------------------------------------------------------------
 docs/superpowers/
+
+# -----------------------------------------------------------------------------
+# Local agent-workflow files: machine-only notes, never part of the repo.
+# -----------------------------------------------------------------------------
+/CLAUDE.md
+/workflow_status.md
+/workflow_status_archive*.md
