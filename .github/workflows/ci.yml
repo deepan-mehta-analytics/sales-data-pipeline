@@ -29,7 +29,7 @@ on:                                # Define the events that trigger this workflo
 jobs:
   test:
     name: Lint + Test (Python 3.11)   # Job name shown in the GitHub Actions UI
-    runs-on: ubuntu-24.04        # pinned: proven on 24.04, 26.04 not yet trialled; never ubuntu-latest (guard job)
+    runs-on: ubuntu-26.04        # pinned: 26.04 trial run passed 2026-12-14; never ubuntu-latest (guard job)
 
     steps:
       # -----------------------------------------------------------------------
@@ -155,7 +155,7 @@ jobs:
   # if any workflow uses a moving "-latest" runner label.
   runner-pin-guard:
     name: Runner pin guard                                   # label shown in the Actions UI
-    runs-on: ubuntu-24.04        # pinned: proven on 24.04, 26.04 not yet trialled; never ubuntu-latest (guard job)
+    runs-on: ubuntu-26.04        # pinned: 26.04 trial run passed 2026-12-14; never ubuntu-latest (guard job)
     steps:
       - uses: actions/checkout@v6                                     # check out the workflow files
       - name: Fail on moving runner labels                   # the fail-safe check

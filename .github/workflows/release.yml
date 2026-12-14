@@ -36,7 +36,7 @@ jobs:
   # ---------------------------------------------------------------------------
   push-pipeline:
     name: Push pipeline image to GHCR   # Job label in the GitHub Actions UI
-    runs-on: ubuntu-24.04        # pinned: proven on 24.04, 26.04 not yet trialled; never ubuntu-latest (guard job)
+    runs-on: ubuntu-26.04        # pinned: moved with ci.yml 26.04 trial (2026-12-14), not yet run on 26.04; never ubuntu-latest (guard job)
 
     permissions:
       contents: read    # Read repo contents to build the Docker image
@@ -101,7 +101,7 @@ jobs:
   # ---------------------------------------------------------------------------
   push-api:
     name: Push API image to GHCR   # Job label in the GitHub Actions UI
-    runs-on: ubuntu-24.04        # pinned: proven on 24.04, 26.04 not yet trialled; never ubuntu-latest (guard job)
+    runs-on: ubuntu-26.04        # pinned: moved with ci.yml 26.04 trial (2026-12-14), not yet run on 26.04; never ubuntu-latest (guard job)
 
     permissions:
       contents: read    # Read repo contents to build the Docker image
