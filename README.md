@@ -720,8 +720,8 @@ flowchart TD
     L --> M
 ```
 
-> Kept in sync with the canonical version in the
-> [`deepan-mehta-analytics` profile README](https://github.com/deepan-mehta-analytics/deepan-mehta-analytics).
+> The same diagram also appeared on the
+> [`deepan-mehta-analytics` profile README](https://github.com/deepan-mehta-analytics/deepan-mehta-analytics); the profile now shows the diagram of whichever project is listed first there, so this copy is the one to keep current.
 
 ---
 
