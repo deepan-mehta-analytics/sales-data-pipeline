@@ -36,7 +36,7 @@ same results queryable from DuckDB, a REST API and BigQuery.
 [![Coverage](https://img.shields.io/codecov/c/github/deepan-mehta-analytics/sales-data-pipeline?style=for-the-badge&logo=codecov&logoColor=white)](https://codecov.io/gh/deepan-mehta-analytics/sales-data-pipeline)
 [![pytest](https://img.shields.io/badge/pytest-160_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](#-tests)
 [![Release](https://img.shields.io/badge/Release-v1.2.2-success?style=for-the-badge&logo=github&logoColor=white)](https://github.com/deepan-mehta-analytics/sales-data-pipeline/releases/tag/v1.2.2)
-[![Status](https://img.shields.io/badge/Status-v2.0_In_Progress-yellow?style=for-the-badge)](PROJECT-STATUS.md)
+[![Status](https://img.shields.io/badge/Status-v2.0_In_Progress-yellow?style=for-the-badge)](#-roadmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
@@ -199,7 +199,6 @@ More detail: [`docs/architecture.md`](docs/architecture.md) ·
 sales-data-pipeline/
 │
 ├── README.md
-├── PROJECT-STATUS.md               ← Full status snapshot and versioned roadmap
 ├── CHANGELOG.md                    ← Release notes per version
 │
 ├── .github/
@@ -656,8 +655,6 @@ uploaded as an artefact after each daily run.
 | **v2.2.0** | Retention Analytics — churn classification, LTV correlation | 📋 Backlog |
 | **v2.3.0** | Analytics Dashboard — Tableau / Streamlit | 📋 Backlog |
 | **v2.4.0** | Conversational Analytics Agent — LangGraph text-to-SQL agent over the warehouse | 📋 Backlog |
-
-See [PROJECT-STATUS.md](PROJECT-STATUS.md) for full roadmap detail.
 
 ### 🗺️ Architecture & Roadmap Diagram
 

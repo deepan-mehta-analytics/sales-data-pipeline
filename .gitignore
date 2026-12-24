@@ -121,3 +121,6 @@ docs/superpowers/
 /CLAUDE.md
 /workflow_status.md
 /workflow_status_archive*.md
+
+# Internal status notes, kept on this PC only
+/PROJECT-STATUS.md
